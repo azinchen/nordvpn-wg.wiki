@@ -38,9 +38,8 @@ docker run -d --cap-add=NET_ADMIN --cap-add=SYS_ADMIN \
            azinchen/nordvpn-wg
 ```
 
-## `PUID` / `PGID`
+## Volume Permissions
 
-`PUID` and `PGID` are accepted for compatibility but are **not currently applied** — the
-container does not create a separate process user, so they have no effect on file ownership.
+This container does not create a separate process user and does not take `PUID`/`PGID`.
 Containers that share the VPN's network namespace manage their own volume permissions
 independently.

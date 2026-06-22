@@ -16,7 +16,7 @@ If you're new, start with the [README](https://github.com/azinchen/nordvpn-wg#re
 - **[Local Network Access](Local-Network-Access)** — Allow LAN and inter-container traffic through the firewall
 - **[VPN Gateway Mode](VPN-Gateway-Mode)** — Route other containers' traffic out through the tunnel with `FORWARD_FROM`
 - **[Custom DNS](Custom-DNS)** — Override NordVPN's DNS servers with custom ones (Cloudflare, Google, etc.)
-- **[Permissions](Permissions)** — PUID/PGID configuration for volume permissions
+- **[Permissions](Permissions)** — required capabilities, devices, and sysctls for WireGuard
 
 ### Security
 - **[Security Model](Security-Model)** — Kill switch behavior, rule precedence, and network access control
