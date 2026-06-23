@@ -3,7 +3,8 @@ Filter NordVPN servers using location and server criteria.
 ## Example
 
 ```bash
-docker run -d --cap-add=NET_ADMIN --device /dev/net/tun \
+docker run -d --cap-add=NET_ADMIN \
+           --sysctl net.ipv4.conf.all.src_valid_mark=1 \
            -e TOKEN=your_nordvpn_token_here \
            -e COUNTRY="United States;CA;153" \
            -e CITY="New York;2619989;es1234" \

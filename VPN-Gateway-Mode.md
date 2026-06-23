@@ -15,6 +15,7 @@ Only the **`FORWARD`** chain is opened — `INPUT`/`OUTPUT` stay locked by the k
 
 ## Requirements
 
+- **The usual gateway capabilities:** `--cap-add=NET_ADMIN` and `--sysctl net.ipv4.conf.all.src_valid_mark=1` (the standard requirements — see [Permissions](Permissions); `SYS_ADMIN` and `/dev/net/tun` are not needed).
 - **Enable IPv4 forwarding** on the container: `--sysctl net.ipv4.ip_forward=1`.
 - **Downstream traffic must arrive already SNATed** into one of the `FORWARD_FROM` CIDRs (i.e. masqueraded to the downstream container's address on the shared docker network). That way the gateway needs **no return route** to the downstream client subnet — replies come back to an address it already knows.
 
@@ -42,10 +43,7 @@ services:
     image: azinchen/nordvpn-wg:latest
     container_name: ocserv-nordvpn
     cap_add:
-      - NET_ADMIN
-      - SYS_ADMIN
-    devices:
-      - /dev/net/tun
+      - NET_ADMIN                            # only capability the gateway needs
     sysctls:
       - net.ipv4.ip_forward=1                # required: forward downstream traffic
       - net.ipv4.conf.all.src_valid_mark=1   # required by WireGuard
@@ -69,7 +67,7 @@ services:
     cap_add:
       - NET_ADMIN
     devices:
-      - /dev/net/tun
+      - /dev/net/tun                         # ocserv is a userspace VPN server, so it DOES need TUN
     sysctls:
       - net.ipv4.ip_forward=1                # required on the downstream too
     ports:

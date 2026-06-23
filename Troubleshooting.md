@@ -8,8 +8,8 @@
 1. **Token:** Verify `TOKEN` is a valid, unexpired NordVPN access token. `CRITICAL: TOKEN is not set` or `could not obtain WireGuard private key from NordVPN API` means the token is missing/invalid. See [Getting a Token](https://github.com/azinchen/nordvpn-wg#getting-a-token).
 2. **Logs:** `docker logs vpn` — look for the `[VPN-CONFIG]` and `[SERVICE-NORDVPN]` lines.
 3. **API access:** The container needs HTTPS access to NordVPN API IPs during bootstrap. Behind a corporate proxy/firewall, ensure TCP/443 to the `NORDVPNAPI_IP` addresses is allowed.
-4. **TUN device:** Ensure `--device /dev/net/tun` is set and the device exists on the host.
-5. **Capabilities:** WireGuard needs `NET_ADMIN`, plus `SYS_ADMIN` and `net.ipv4.conf.all.src_valid_mark=1` (or `privileged: true`) so `wg-quick` can set its routing policy.
+4. **Kernel WireGuard:** The image uses the host's kernel WireGuard module (no userspace fallback, so `/dev/net/tun` is not needed). Ensure the host kernel is 5.6+ or has the `wireguard` module loaded.
+5. **Capabilities:** WireGuard needs `NET_ADMIN` plus the `net.ipv4.conf.all.src_valid_mark=1` sysctl (or `privileged: true`) so `wg-quick` can set its routing policy. `SYS_ADMIN` is not required.
 
 ### `VPN connected successfully` but no traffic
 
@@ -78,7 +78,7 @@ Docker subnets are **not** auto-allowed. If inter-container communication is nee
 
 ### `wg-quick` fails to set routing / `src_valid_mark`
 
-Add the `SYS_ADMIN` capability and `net.ipv4.conf.all.src_valid_mark=1` sysctl (or run `privileged: true`). See the compose snippet in [Docker Compose Examples](Docker-Compose-Examples).
+Pass the `net.ipv4.conf.all.src_valid_mark=1` sysctl (or run `privileged: true`). `wg-quick` tries to set this itself but can't inside a container with a read-only `/proc/sys`, so Docker must set it. See the compose snippet in [Docker Compose Examples](Docker-Compose-Examples).
 
 ## Scheduling
 

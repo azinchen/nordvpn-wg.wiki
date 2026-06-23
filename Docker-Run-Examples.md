@@ -3,8 +3,6 @@
 ```bash
 docker run -d --name vpn \
            --cap-add=NET_ADMIN \
-           --cap-add=SYS_ADMIN \
-           --device /dev/net/tun \
            --sysctl net.ipv4.conf.all.src_valid_mark=1 \
            -e TOKEN=your_nordvpn_token_here \
            azinchen/nordvpn-wg
@@ -18,8 +16,6 @@ docker run -d --name app --net=container:vpn nginx
 ```bash
 docker run -d --name vpn \
            --cap-add=NET_ADMIN \
-           --cap-add=SYS_ADMIN \
-           --device /dev/net/tun \
            --sysctl net.ipv4.conf.all.src_valid_mark=1 \
            -p 8080:8080 \
            -p 9091:9091 \
@@ -43,7 +39,7 @@ docker run -d --name api-service --net=container:vpn \
 
 ## Key Points
 
-- **`--cap-add=NET_ADMIN`** and **`--device /dev/net/tun`** are always required.
+- **`--cap-add=NET_ADMIN`** and **`--sysctl net.ipv4.conf.all.src_valid_mark=1`** are always required. `/dev/net/tun` and `SYS_ADMIN` are not needed (kernel WireGuard) — see [Permissions](Permissions).
 - **Ports** must be published on the VPN container (`-p` on the `vpn` container), not on the application containers.
 - Application containers connect via `--net=container:vpn`.
 - For GitHub Container Registry, replace `azinchen/nordvpn-wg` with `ghcr.io/azinchen/nordvpn-wg`.

@@ -4,12 +4,15 @@ WireGuard's `wg-quick` needs root and specific kernel capabilities to create the
 
 | Requirement | Why |
 |-------------|-----|
-| `--cap-add=NET_ADMIN` | Create/configure the `wg0` interface and iptables rules |
-| `--cap-add=SYS_ADMIN` | Allow `wg-quick` to set `net.ipv4.conf.all.src_valid_mark` |
-| `--device /dev/net/tun` | Tunnel device access |
-| `--sysctl net.ipv4.conf.all.src_valid_mark=1` | Required for WireGuard's reverse-path / fwmark routing |
+| `--cap-add=NET_ADMIN` | Create/configure the `wg0` interface, policy routing, and iptables rules |
+| `--sysctl net.ipv4.conf.all.src_valid_mark=1` | Required for WireGuard's reverse-path / fwmark routing. `wg-quick` tries to set this itself but can't inside a container (read-only `/proc/sys`), so it must be passed in — otherwise the tunnel fails to come up. |
 
-If your host blocks `SYS_ADMIN` or sysctl changes, `privileged: true` works as a last resort.
+That's all that's needed. The image uses **kernel** WireGuard (it ships only `wireguard-tools`, no userspace backend), so:
+
+- **`/dev/net/tun` is not required** — TUN is only used by userspace WireGuard implementations (wireguard-go/boringtun).
+- **`SYS_ADMIN` is not required** — passing the sysctl above via Docker removes the only reason `wg-quick` would have needed it.
+
+The trade-off is that the host kernel must provide WireGuard (5.6+ built in, or the `wireguard` module loaded) — there is no userspace fallback. If your host blocks sysctl changes entirely, `privileged: true` works as a last resort.
 
 ### Docker Compose
 
@@ -19,9 +22,6 @@ services:
     image: azinchen/nordvpn-wg:latest
     cap_add:
       - NET_ADMIN
-      - SYS_ADMIN
-    devices:
-      - /dev/net/tun
     sysctls:
       - net.ipv4.conf.all.src_valid_mark=1
     environment:
@@ -31,8 +31,7 @@ services:
 ### Docker Run
 
 ```bash
-docker run -d --cap-add=NET_ADMIN --cap-add=SYS_ADMIN \
-           --device /dev/net/tun \
+docker run -d --cap-add=NET_ADMIN \
            --sysctl net.ipv4.conf.all.src_valid_mark=1 \
            -e TOKEN=your_nordvpn_token_here \
            azinchen/nordvpn-wg

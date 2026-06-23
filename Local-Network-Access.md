@@ -9,7 +9,8 @@ ip route | awk '!/ (docker0|br-)/ && /src/ {print $1}'
 ## Configuration
 
 ```bash
-docker run -d --cap-add=NET_ADMIN --device /dev/net/tun \
+docker run -d --cap-add=NET_ADMIN \
+           --sysctl net.ipv4.conf.all.src_valid_mark=1 \
            -e NETWORK=192.168.1.0/24 \
            -e TOKEN=your_nordvpn_token_here \
            azinchen/nordvpn-wg
@@ -60,8 +61,8 @@ services:
     image: azinchen/nordvpn-wg:latest
     cap_add:
       - NET_ADMIN
-    devices:
-      - /dev/net/tun
+    sysctls:
+      - net.ipv4.conf.all.src_valid_mark=1
     environment:
       - TOKEN=your_nordvpn_token_here
       - NETWORK=192.168.1.0/24;172.20.0.0/16

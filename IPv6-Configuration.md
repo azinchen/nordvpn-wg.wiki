@@ -12,7 +12,8 @@ If your Docker runtime assigns IPv6 addresses and you want to avoid IPv6 leaks, 
 Pass sysctls at **run** time (works even when `/proc/sys` is read-only inside the container):
 
 ```bash
-docker run -d --cap-add=NET_ADMIN --device /dev/net/tun --name vpn \
+docker run -d --cap-add=NET_ADMIN --name vpn \
+           --sysctl net.ipv4.conf.all.src_valid_mark=1 \
            --sysctl net.ipv6.conf.all.disable_ipv6=1 \
            --sysctl net.ipv6.conf.default.disable_ipv6=1 \
            --sysctl net.ipv6.conf.eth0.disable_ipv6=1 \
