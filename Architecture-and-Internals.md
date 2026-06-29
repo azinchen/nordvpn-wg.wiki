@@ -20,20 +20,21 @@ entrypoint (container start)
 
 Location: `/usr/local/bin/entrypoint`
 
-1. Detects kernel version
-2. Tests nft and legacy iptables backends by toggling a chain policy (`DROP` ↔ `ACCEPT` on `OUTPUT`)
-3. If preferred backend fails, tests the fallback
-4. If legacy is selected and nft tables already contain rules, flushes nft tables to avoid mixed stacks
-5. Exports selected backends (`IPT`, `IP6T`) to `/run/xt/backend.env`
-6. Sets `INPUT`, `OUTPUT`, `FORWARD` to `DROP` on both IPv4 and IPv6
-7. Allows loopback traffic
+1. Tests nft and legacy iptables backends by toggling a chain policy (`DROP` ↔ `ACCEPT` on `OUTPUT`)
+2. If the preferred backend fails, tests the fallback
+3. If legacy is selected and nft tables already contain rules, flushes nft tables to avoid mixed stacks
+4. Exports selected backends (`IPT`, `IP6T`) to `/run/xt/backend.env`
+5. Sets `INPUT`, `OUTPUT`, `FORWARD` to `DROP` on both IPv4 and IPv6
+6. Allows loopback traffic
 
-Backend preference by kernel:
+Backend preference:
 
-| Kernel version | Preferred backend | Fallback |
-|---------------|-------------------|----------|
-| ≥ 4.18 | nft (`iptables`) | legacy (`iptables-legacy`) |
-| < 4.18 | legacy (`iptables-legacy`) | nft (`iptables`) |
+| Preferred backend | Fallback |
+|-------------------|----------|
+| **nft** (`iptables`) | legacy (`iptables-legacy`) |
+
+The container prefers the nft backend and falls back to legacy only if nft
+isn't usable in its network namespace (the probe in step 1 decides this).
 
 ### `backend-functions` — Shared utilities
 
