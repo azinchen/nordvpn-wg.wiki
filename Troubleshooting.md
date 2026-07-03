@@ -52,6 +52,16 @@ See [Automatic Reconnection](Automatic-Reconnection#connection-health-monitoring
 
 Docker subnets are **not** auto-allowed. If inter-container communication is needed, include Docker's subnet too.
 
+### Torrent client stalled despite a healthy swarm
+
+**Symptoms:** qBittorrent (or another libtorrent-based client) running with `network_mode: "service:vpn"` shows torrents as **stalled** with 0 peers, while the swarm has plenty of seeds. Ordinary outbound traffic from the namespace (e.g. `curl`) works fine.
+
+**Cause:** libtorrent binds its listen sockets — including DHT and the per-socket tracker announces — to the interfaces that exist **when the client starts**. If the client comes up before `wg0` does (typical: both containers start together and WireGuard needs a few seconds), it binds only `lo` and `eth0`. Tracker announces and DHT queries from the `eth0`-bound sockets are blocked by the kill switch (by design), so the client never discovers any peers — even though unbound outgoing connections still route through the tunnel. The `RECREATE_VPN_CRON` interface swap has the same effect on a previously working binding.
+
+**Fix:** Bind the client explicitly to the tunnel interface. In qBittorrent: **Settings → Advanced → Network interface → `wg0`** (stored as `Session\Interface=wg0`, or set `current_network_interface=wg0` via the WebUI API). libtorrent tracks the interface by name and re-binds automatically each time `wg0` is recreated on reconnect.
+
+**Verify:** inside the namespace, `netstat -tln | grep 6881` should show the listen socket on the wg0 address (e.g. `10.5.0.2:6881`); then force a reannounce and peers should appear.
+
 ### DNS leaks
 
 **Check:**

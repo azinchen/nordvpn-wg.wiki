@@ -37,6 +37,9 @@ Yes — see [VPN Gateway Mode](VPN-Gateway-Mode) and the `FORWARD_FROM` variable
 **Q: Does IPv6 work?**
 The container applies an IPv6 firewall (default DROP), but does not route IPv6 through the VPN. To prevent IPv6 leaks, disable it at the daemon or container level. See [IPv6 Configuration](IPv6-Configuration).
 
+**Q: Why is my torrent client "stalled" even though the swarm has seeds?**
+libtorrent-based clients (qBittorrent, etc.) bind their listen, announce and DHT sockets to the interfaces present at startup. If the client starts before `wg0` is up, those sockets land on `eth0`, where the kill switch blocks them — so the client never discovers peers. Bind the client to the tunnel interface (qBittorrent: Settings → Advanced → Network interface → `wg0`). See [Troubleshooting](Troubleshooting#torrent-client-stalled-despite-a-healthy-swarm).
+
 ## Operations
 
 **Q: Why do my app containers lose network after VPN restarts?**
