@@ -13,7 +13,8 @@ entrypoint (container start)
   ├─ svc-nordvpn         Main WireGuard service (long-running)
   └─ svc-cron            Cron daemon (long-running; starts only after svc-nordvpn is
                          launched, so cron can never fire a reconnect or health check
-                         before the first connection attempt)
+                         before the first connection attempt; a startup wait,
+                         not an s6 dependency, so a reconnect never stops it)
 ```
 
 One more piece runs outside the s6 service tree: the **Docker `HEALTHCHECK`** — the image declares `HEALTHCHECK CMD /usr/local/bin/vpn-healthcheck-probe` (every 60 s, 15 s timeout, 60 s start period, 3 retries). Docker runs it independently of s6. See [`vpn-healthcheck-probe`](#vpn-healthcheck-probe--docker-healthcheck).
@@ -54,7 +55,7 @@ Sourced by every script. Provides the environment-variable defaults (including `
 - `to_bool()` — Normalizes boolean variables (`true`/`1` → `true`, anything else → `false`)
 - `nord_api_curl()` — Queries the NordVPN API via the bootstrap IPs (`NORDVPNAPI_IP`), trying each in turn; no DNS dependency
 - `is_vpn_connected()` — Checks for the `wg0` interface
-- `apply_wireguard_config()` — Shared bring-up: refreshes the `VPN-SERVER` pinhole for the endpoint in `wg0.conf`, swaps the interface with `wg-quick` down/up, and writes `/etc/resolv.conf` from `$dns`; used by both the service start path and `vpn-reconnect`
+- `apply_wireguard_config()` — Shared bring-up: refreshes the `VPN-SERVER` pinhole and the host route for the endpoint in `wg0.conf`, swaps the interface with `wg-quick` down/up, and writes `/etc/resolv.conf` from `$dns`; used by both the service start path and `vpn-reconnect`
 - `log()` / `log_error()` / `log_warning()` — Timestamped logging
 - `parse_cron()` — Converts cron expressions to human-readable descriptions
 
@@ -209,8 +210,8 @@ The `init-firewall` service then:
 - If `NETWORK` is set, adds static routes (a failure logs a warning naming the value) and
   bidirectional allow rules for those CIDRs
 - If `TTL_SET` / `TTL_INC` are set, adds the mangle rules that rewrite the TTL of traffic
-  leaving via `wg0` / arriving on `eth0`. Fatal on an invalid value or a rule the kernel
-  refuses. See [VPN Gateway Mode](VPN-Gateway-Mode#ttl-tuning-ttl_set--ttl_inc)
+  leaving via `wg0` / arriving on `eth0`. Fatal on an invalid value; a rule the kernel
+  refuses (no TTL target) is skipped with a warning. See [VPN Gateway Mode](VPN-Gateway-Mode#ttl-tuning-ttl_set--ttl_inc)
 - If `FORWARD_FROM` is set, opens `FORWARD` for those CIDRs over `wg0` (see [VPN Gateway Mode](VPN-Gateway-Mode))
 - If `GATEWAY_DNS` is enabled, installs the client-DNS interception NAT rules for the
   `FORWARD_FROM` sources: port-53 DNAT to the tunnel resolvers (`redirect`), to the
@@ -222,6 +223,10 @@ The `init-firewall` service then:
 
 When connecting:
 - The VPN server IP gets a temporary rule in the `VPN-SERVER` chain (UDP/51820 on eth0)
+- Unless the server is on eth0's own subnet, it also gets a host route out `eth0` (the previous server's
+  route is removed on a reconnect). Like the API routes, it wins over `wg-quick`'s policy routing, so the
+  server's replies on `eth0` pass the reverse-path filter even without `wg-quick`'s CONNMARK rules
+  (see [ALLOW_MISSING_IPTABLES_RULES](Firewall-Backends#allow_missing_iptables_rules))
 - When the connection drops, `svc-nordvpn/finish` flushes that chain
 
 ## Firewall Chain Structure

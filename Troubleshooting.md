@@ -104,7 +104,7 @@ See [VPN Gateway Mode](VPN-Gateway-Mode).
 **Check:**
 1. **NET_ADMIN capability:** Ensure `--cap-add=NET_ADMIN` is set.
 2. **Kernel compatibility:** The container auto-detects nft vs legacy. Check logs for `[ENTRYPOINT] Using iptables backend:` to see which was selected.
-3. **Host iptables/WireGuard modules:** Some minimal hosts (e.g., certain NAS devices) may lack required kernel modules.
+3. **Host iptables/WireGuard modules:** Some minimal hosts (e.g., certain NAS devices) may lack required kernel modules — see [NAS](NAS).
 
 ### Tunnel torn down right after `iptables-restore` (Synology and similar NAS)
 
@@ -132,7 +132,7 @@ Pass the `net.ipv4.conf.all.src_valid_mark=1` sysctl (or run `privileged: true`)
 ### Cron jobs not running
 
 **Check:**
-1. **Syntax:** Valid cron format (5 fields). Invalid expressions are silently ignored by crond.
+1. **Syntax:** Valid cron format (5 fields: minute hour day month weekday). An invalid expression is reported in the log at start (`is not a cron expression`) and its schedule is not active.
 2. **Logs:** Look for `[INIT-SETUPCRON]` lines at startup — they show the parsed schedule in human-readable format.
 3. **Crontab:** `docker exec vpn cat /var/spool/cron/crontabs/root`
 
@@ -176,6 +176,7 @@ Key log messages:
 | `[VPN-HEALTHCHECK] All connection attempts failed, triggering VPN reconnection` | Health check triggered reconnection |
 | `[VPN-RECONNECT] Another reconnection (pid N) is already in progress - skipping` | Two triggers overlapped; harmless, the first one wins |
 | `[INIT-FIREWALL] CRITICAL ERROR: ...` | Invalid `GATEWAY_DNS`, `TTL_SET` or `TTL_INC` value; the container sleeps instead of starting |
+| `[INIT-FIREWALL] [WARNING] TTL_SET=... is not available: the host kernel cannot rewrite the TTL` | The host kernel has no TTL target (e.g. Synology 4.4); `TTL_SET` / `TTL_INC` is skipped, the container connects without it |
 | `[!] Missing WireGuard kernel module. Falling back to slow userspace implementation.` | Kernel has no WireGuard; `wireguard-go` is used (needs `/dev/net/tun`) |
 
 ### Inspecting the Container
